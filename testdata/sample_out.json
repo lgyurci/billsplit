@@ -1,0 +1,104 @@
+{
+  "file": "PXL_20261129_210806685.jpg",
+  "ok": true,
+  "receipt": {
+    "merchant_name": "Intermetal Kereskedőház Kft.",
+    "merchant_legal_name": "Intermetal Kereskedőház Kft.",
+    "country": "HU",
+    "currency": "HUF",
+    "date": "2026-10-31",
+    "time": null,
+    "items": [
+      {
+        "index": 0,
+        "kind": "product",
+        "raw_text": "02015 Finomítási rézhulladék V.o",
+        "name": "Finomítási rézhulladék V.o",
+        "name_en": "Refined copper scrap V.o",
+        "quantity": 27,
+        "unit": "kg",
+        "unit_price": 3500,
+        "total_price": 94500,
+        "tax_code": "A",
+        "applies_to_index": null
+      },
+      {
+        "index": 1,
+        "kind": "product",
+        "raw_text": "03017 Sárgaréz tiszta, vegyes",
+        "name": "Sárgaréz tiszta, vegyes",
+        "name_en": "Clean, mixed brass",
+        "quantity": 4,
+        "unit": "kg",
+        "unit_price": 1600,
+        "total_price": 6400,
+        "tax_code": "A",
+        "applies_to_index": null
+      },
+      {
+        "index": 2,
+        "kind": "product",
+        "raw_text": "06022 Vas lemez",
+        "name": "Vas lemez",
+        "name_en": "Iron sheet",
+        "quantity": 91,
+        "unit": "kg",
+        "unit_price": 40,
+        "total_price": 3640,
+        "tax_code": "A",
+        "applies_to_index": null
+      },
+      {
+        "index": 3,
+        "kind": "product",
+        "raw_text": "06019 Vas adagolható vegyes",
+        "name": "Vas adagolható vegyes",
+        "name_en": "Dosed mixed iron",
+        "quantity": 65,
+        "unit": "kg",
+        "unit_price": 58,
+        "total_price": 3770,
+        "tax_code": "A",
+        "applies_to_index": null
+      },
+      {
+        "index": 4,
+        "kind": "discount",
+        "raw_text": "SzJa SzJa levonás",
+        "name": "SzJa levonás",
+        "name_en": "SzJa deduction",
+        "quantity": 1,
+        "unit": null,
+        "unit_price": -4061.6,
+        "total_price": -4061.6,
+        "tax_code": "A",
+        "applies_to_index": null
+      }
+    ],
+    "subtotal": 104248.37,
+    "tax_breakdown": [
+      {
+        "tax_code": "A",
+        "rate_percent": 0,
+        "net": 104248.37,
+        "tax": 0,
+        "gross": 104248.37
+      }
+    ],
+    "total": 104248,
+    "computed_sum": 104248.37,
+    "payment_method": "other",
+    "confidence": 0.95,
+    "warnings": [
+      "The printed total (104248.00 HUF) does not match the computed sum of items (104248.37 HUF). The discrepancy of 0.37 HUF is likely due to a rounding adjustment applied to the final total, which is not explicitly listed as a separate line item.",
+      "The receipt is a commercial invoice (VÉTELI SZÁMLA) for scrap metal, not a typical retail or restaurant bill. The items are listed by weight and unit price, with no VAT applied (Áfa %: 0.00).",
+      "The final total is rounded down to 104248.00 HUF, while the detailed sum of items is 104248.37 HUF. This suggests a rounding adjustment was applied, but no explicit 'kerekítés' line is present."
+    ]
+  },
+  "validation_issues": null,
+  "attempts": 2,
+  "prompt_tokens": 13184,
+  "completion_tokens": 1432,
+  "cost_usd": 0.00389696,
+  "latency_ms": 0
+}

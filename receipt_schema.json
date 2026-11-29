@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReceiptExtraction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "merchant_name",
+    "merchant_legal_name",
+    "country",
+    "currency",
+    "date",
+    "time",
+    "items",
+    "subtotal",
+    "tax_breakdown",
+    "total",
+    "computed_sum",
+    "payment_method",
+    "confidence",
+    "warnings"
+  ],
+  "properties": {
+    "merchant_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "merchant_legal_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "country": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ISO 3166-1 alpha-2"
+    },
+    "currency": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ISO 4217"
+    },
+    "date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "YYYY-MM-DD"
+    },
+    "time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "HH:MM"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "kind",
+          "raw_text",
+          "name",
+          "name_en",
+          "quantity",
+          "unit",
+          "unit_price",
+          "total_price",
+          "tax_code",
+          "applies_to_index",
+          "likely_shared"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "product",
+              "discount",
+              "deposit",
+              "deposit_return",
+              "cover_charge",
+              "service_charge",
+              "tip",
+              "tax",
+              "fee",
+              "rounding"
+            ]
+          },
+          "raw_text": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "pcs, kg, g, l, lb, person, ..."
+          },
+          "unit_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "total_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tax_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "applies_to_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "likely_shared": {
+            "type": "boolean",
+            "description": "true if the whole table typically shares this line (large bottle of water/wine, bread basket, cover charge, pitcher, shared platter)"
+          }
+        }
+      }
+    },
+    "subtotal": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "tax_breakdown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tax_code",
+          "rate_percent",
+          "net",
+          "tax",
+          "gross"
+        ],
+        "properties": {
+          "tax_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rate_percent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "net": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "gross": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "total": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "computed_sum": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "payment_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "cash",
+        "card",
+        "mixed",
+        "voucher",
+        "other",
+        null
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

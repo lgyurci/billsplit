@@ -1,0 +1,13 @@
+# Never bake the API key into the image.
+key
+.env
+
+# Local build output, logs and test artifacts.
+billsplit
+*.log
+e2e/
+
+.git
+Dockerfile
+docker-compose.yml
+.dockerignore

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Snap a receipt, add your friends, drag items to people. Done.">
+  <title>Billsplit</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">🧾</span> Billsplit</div>
+    <button id="newBill" class="btn ghost small" hidden>New bill</button>
+  </header>
+  <main id="app" aria-live="polite"></main>
+
+  <dialog id="sheet" class="sheet"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <noscript><p class="pad">Billsplit needs JavaScript.</p></noscript>
+  <script src="app.js"></script>
+</body>
+</html>

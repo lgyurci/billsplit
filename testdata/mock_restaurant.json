@@ -1,0 +1,21 @@
+{
+  "merchant_name": "Trattoria Demo", "merchant_legal_name": "Demo Vendéglátó Kft.", "country": "HU", "currency": "HUF",
+  "date": "2026-11-28", "time": "21:40",
+  "items": [
+    {"index":0,"kind":"cover_charge","raw_text":"COPERTO 6x500","name":"Coperto","name_en":"Cover charge","quantity":6,"unit":"person","unit_price":500,"total_price":3000,"tax_code":null,"applies_to_index":null,"likely_shared":true},
+    {"index":1,"kind":"product","raw_text":"ACQUA FRIZZANTE 1L","name":"Acqua frizzante 1L","name_en":"Sparkling water 1L","quantity":2,"unit":"pcs","unit_price":1490,"total_price":2980,"tax_code":null,"applies_to_index":null,"likely_shared":true},
+    {"index":2,"kind":"product","raw_text":"KENYERKOSAR","name":"Kenyérkosár","name_en":"Bread basket","quantity":1,"unit":"pcs","unit_price":1200,"total_price":1200,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":3,"kind":"product","raw_text":"PIZZA MARGHERITA","name":"Pizza Margherita","name_en":null,"quantity":2,"unit":"pcs","unit_price":3290,"total_price":6580,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":4,"kind":"product","raw_text":"PIZZA DIAVOLA","name":"Pizza Diavola","name_en":null,"quantity":1,"unit":"pcs","unit_price":3890,"total_price":3890,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":5,"kind":"product","raw_text":"SPAGHETTI CARBONARA","name":"Spaghetti carbonara","name_en":null,"quantity":1,"unit":"pcs","unit_price":3990,"total_price":3990,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":6,"kind":"product","raw_text":"TIRAMISU","name":"Tiramisu","name_en":null,"quantity":1,"unit":"pcs","unit_price":1890,"total_price":1890,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":7,"kind":"discount","raw_text":"TIRAMISU -20%","name":"Tiramisu kedvezmény","name_en":"Tiramisu discount","quantity":1,"unit":null,"unit_price":-378,"total_price":-378,"tax_code":null,"applies_to_index":6,"likely_shared":false},
+    {"index":8,"kind":"product","raw_text":"BIRRA MORETTI 0,5","name":"Birra Moretti 0,5 l","name_en":"Moretti beer 0.5 l","quantity":3,"unit":"pcs","unit_price":1590,"total_price":4770,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":9,"kind":"product","raw_text":"CHIANTI 0,75 BT","name":"Chianti 0,75 l palack","name_en":"Bottle of Chianti 0.75 l","quantity":1,"unit":"pcs","unit_price":8900,"total_price":8900,"tax_code":null,"applies_to_index":null,"likely_shared":true},
+    {"index":10,"kind":"product","raw_text":"ESPRESSO","name":"Espresso","name_en":null,"quantity":2,"unit":"pcs","unit_price":690,"total_price":1380,"tax_code":null,"applies_to_index":null,"likely_shared":false},
+    {"index":11,"kind":"service_charge","raw_text":"SZERVIZDIJ 12%","name":"Szervízdíj 12%","name_en":"Service charge 12%","quantity":1,"unit":null,"unit_price":4584,"total_price":4584,"tax_code":null,"applies_to_index":null,"likely_shared":true},
+    {"index":12,"kind":"rounding","raw_text":"KEREKITES","name":"Kerekítés","name_en":"Rounding","quantity":1,"unit":null,"unit_price":-1,"total_price":-1,"tax_code":null,"applies_to_index":null,"likely_shared":true}
+  ],
+  "subtotal": 38202, "tax_breakdown": [], "total": 42785, "computed_sum": 42785,
+  "payment_method": "card", "confidence": 0.93, "warnings": ["Demo data: this is a made-up receipt."]
+}
