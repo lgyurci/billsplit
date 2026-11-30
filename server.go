@@ -299,12 +299,17 @@ func main() {
 	var workers int
 	flag.StringVar(&addr, "addr", ":8080", "listen address")
 	flag.StringVar(&cfg.Endpoint, "endpoint", "https://api.deepinfra.com/v1/openai/chat/completions", "OpenAI-compatible chat completions URL")
-	flag.StringVar(&cfg.Model, "model", "Qwen/Qwen3-VL-235B-A22B-Instruct", "model ID")
+	flag.StringVar(&cfg.Model, "model", "Qwen/Qwen3.5-397B-A17B", "model ID")
+	effort, ok := os.LookupEnv("REASONING_EFFORT")
+	if !ok {
+		effort = "none"
+	}
+	flag.StringVar(&cfg.ReasoningEffort, "reasoning-effort", effort, `reasoning_effort sent to the model: none (thinking off), low, medium, high; "" = omit (model default). Default comes from $REASONING_EFFORT if set`)
 	flag.IntVar(&cfg.MaxTokens, "max-tokens", 8192, "max output tokens (the line format needs ~40 per receipt line)")
 	flag.DurationVar(&cfg.Timeout, "timeout", 240*time.Second, "per-request timeout")
 	flag.IntVar(&cfg.MaxRetries, "retries", 1, "retries with validation feedback when arithmetic doesn't add up")
-	flag.Float64Var(&cfg.PriceIn, "price-in", 0.20, "USD per 1M input tokens (for cost estimate)")
-	flag.Float64Var(&cfg.PriceOut, "price-out", 0.88, "USD per 1M output tokens (for cost estimate)")
+	flag.Float64Var(&cfg.PriceIn, "price-in", 0.45, "USD per 1M input tokens (for cost estimate)")
+	flag.Float64Var(&cfg.PriceOut, "price-out", 3.00, "USD per 1M output tokens (for cost estimate)")
 	flag.IntVar(&workers, "j", 4, "max receipts processed at once")
 	flag.IntVar(&cfg.Hedge, "hedge", 2, "parallel identical requests on the first attempt; the first valid answer wins (1 = off)")
 	apiKeyEnv := flag.String("key-env", "DEEPINFRA_API_KEY", "env var holding the API key")

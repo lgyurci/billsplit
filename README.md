@@ -1,7 +1,7 @@
 # Billsplit
 
 A bill-splitting web app that works on phones. Upload a photo of a receipt, and while a vision LLM
-(Qwen3-VL on DeepInfra, through the same pipeline as `../receiptdemo`) reads it, type in who's at the table.
+(Qwen3.5-397B-A17B on DeepInfra, through the same pipeline as `../receiptdemo`) reads it, type in who's at the table.
 Then drag items onto people (long-press on touch screens), or tap items and then tap a person.
 
 It's one Go binary. The UI is plain HTML/CSS/JS in `web/`, embedded at build time, with no npm or build step.

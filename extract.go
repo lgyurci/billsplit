@@ -1,6 +1,6 @@
 // Receipt extraction: send a receipt photo to a vision LLM served via an
 // OpenAI-compatible chat completions API (default: DeepInfra,
-// Qwen3-VL-235B), validate the arithmetic and retry once with feedback.
+// Qwen3.5-397B-A17B), validate the arithmetic and retry once with feedback.
 // Adapted from the receiptdemo CLI.
 package main
 
@@ -87,6 +87,9 @@ type chatRequest struct {
 	Messages    []message `json:"messages"`
 	Temperature float64   `json:"temperature"`
 	MaxTokens   int       `json:"max_tokens"`
+	// Qwen3.5 thinks by default; reasoning tokens count against max_tokens
+	// and add latency, so thinking is off unless -reasoning-effort says otherwise.
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
 }
 
 type usage struct {
@@ -107,15 +110,16 @@ type chatResponse struct {
 // ---------- config ----------
 
 type config struct {
-	Endpoint   string
-	Model      string
-	APIKey     string
-	MaxTokens  int
-	Timeout    time.Duration
-	MaxRetries int // validation-feedback retries
-	Hedge      int // parallel requests on the first attempt
-	PriceIn    float64
-	PriceOut   float64
+	Endpoint        string
+	Model           string
+	APIKey          string
+	MaxTokens       int
+	ReasoningEffort string
+	Timeout         time.Duration
+	MaxRetries      int // validation-feedback retries
+	Hedge           int // parallel requests on the first attempt
+	PriceIn         float64
+	PriceOut        float64
 }
 
 // ---------- result ----------
@@ -276,10 +280,11 @@ func raceModel(ctx context.Context, client *http.Client, cfg config, msgs []mess
 
 func callModel(ctx context.Context, client *http.Client, cfg config, msgs []message) (string, usage, error) {
 	req := chatRequest{
-		Model:       cfg.Model,
-		Messages:    msgs,
-		Temperature: 0,
-		MaxTokens:   cfg.MaxTokens,
+		Model:           cfg.Model,
+		Messages:        msgs,
+		Temperature:     0,
+		MaxTokens:       cfg.MaxTokens,
+		ReasoningEffort: cfg.ReasoningEffort,
 	}
 	body, err := json.Marshal(req)
 	if err != nil {

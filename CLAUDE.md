@@ -36,7 +36,7 @@ python -I e2e/e2e.py http://127.0.0.1:8091/    # browser test (needs the mock se
   `setsid nohup ./billsplit -addr :8080 >> billsplit.log 2>&1 &`.
 - Logs are JSON lines in `billsplit.log`. Useful `msg` values: `job started`, `attempt done` (with `issues` and
   `elapsed_ms`), `job finished` (with `cost_usd`), `rate limited`, `upscaled small image`.
-- **Real API calls cost money** (about $0.004–0.006 per receipt) and are slow: 30–110 s per call, sometimes worse.
+- **Real API calls cost money** (about $0.004–0.006 per receipt on the old Qwen3-VL; Qwen3.5-397B is ~2–3× pricier per token, not yet measured) and are slow: 30–110 s per call, sometimes worse.
   Use mock mode for UI work. When testing extraction, hit the real API on purpose and check the log.
 - **Development environment (throwaway VM):** Go is installed in `/usr/local/go`, and Playwright with Chromium in
   the venv `/opt/pw` (`/opt/pw/bin/python`). If the VM was rebuilt, reinstall them.
@@ -79,6 +79,9 @@ python -I e2e/e2e.py http://127.0.0.1:8091/    # browser test (needs the mock se
   - The first attempt sends `-hedge 2` identical requests in parallel and takes the first one that passes
     validation. The model sometimes returns `items: []`.
   - `validate()` flags empty items so the retry feedback addresses it.
+  - The model is `Qwen/Qwen3.5-397B-A17B`, a thinking model. `-reasoning-effort none` (default; `$REASONING_EFFORT` overrides the
+    default, the flag overrides both) turns thinking off:
+    reasoning tokens would count against `-max-tokens` and add latency.
   - The per-request timeout is 240 s. 120 s was killing slow but valid calls.
   - `validate()` allows a negative `product` only together with a negative quantity: that's a cancelled
     (storno) line. Otherwise the retry feedback would push the model to make cancellations positive.
