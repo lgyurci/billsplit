@@ -23,9 +23,6 @@ import (
 //go:embed receipt_system_prompt.md
 var systemPrompt string
 
-//go:embed receipt_schema.json
-var schemaJSON []byte
-
 // ---------- receipt model (mirrors receipt_schema.json) ----------
 
 type Item struct {
@@ -86,11 +83,10 @@ type message struct {
 }
 
 type chatRequest struct {
-	Model          string    `json:"model"`
-	Messages       []message `json:"messages"`
-	Temperature    float64   `json:"temperature"`
-	MaxTokens      int       `json:"max_tokens"`
-	ResponseFormat any       `json:"response_format,omitempty"`
+	Model       string    `json:"model"`
+	Messages    []message `json:"messages"`
+	Temperature float64   `json:"temperature"`
+	MaxTokens   int       `json:"max_tokens"`
 }
 
 type usage struct {
@@ -114,7 +110,6 @@ type config struct {
 	Endpoint   string
 	Model      string
 	APIKey     string
-	SchemaMode string // json_schema | json_object | none
 	MaxTokens  int
 	Timeout    time.Duration
 	MaxRetries int // validation-feedback retries
@@ -204,8 +199,9 @@ func processImage(ctx context.Context, client *http.Client, cfg config, name str
 			message{Role: "user", Content: "Automatic validation of your output found these problems:\n- " +
 				strings.Join(issues, "\n- ") +
 				"\nRe-read the image carefully (missed lines, merged quantity lines, wrong decimal separator, " +
-				"subtotal/tax/payment lines wrongly included as items, missing discount/deposit/service lines) " +
-				"and return the full corrected JSON. Do NOT change values to force a match: if the printed " +
+				"subtotal/tax/payment lines wrongly included as items, missing discount/deposit/service lines, " +
+				"repeated identical lines dropped, cancelled (storno) lines written as positive) " +
+				"and return the full corrected answer in the same ITEMS/META line format. Do NOT change values to force a match: if the printed " +
 				"receipt genuinely doesn't add up, keep the printed values and explain it in warnings."},
 		)
 	}
@@ -285,19 +281,6 @@ func callModel(ctx context.Context, client *http.Client, cfg config, msgs []mess
 		Temperature: 0,
 		MaxTokens:   cfg.MaxTokens,
 	}
-	switch cfg.SchemaMode {
-	case "json_schema":
-		req.ResponseFormat = map[string]any{
-			"type": "json_schema",
-			"json_schema": map[string]any{
-				"name":   "receipt",
-				"strict": true,
-				"schema": json.RawMessage(schemaJSON),
-			},
-		}
-	case "json_object":
-		req.ResponseFormat = map[string]any{"type": "json_object"}
-	}
 	body, err := json.Marshal(req)
 	if err != nil {
 		return "", usage{}, err
@@ -353,23 +336,6 @@ func callModel(ctx context.Context, client *http.Client, cfg config, msgs []mess
 	return "", usage{}, lastErr
 }
 
-func parseReceipt(content string) (*Receipt, error) {
-	s := strings.TrimSpace(content)
-	// Tolerate ```json fences when running without schema enforcement.
-	if strings.HasPrefix(s, "```") {
-		if nl := strings.IndexByte(s, '\n'); nl >= 0 {
-			s = s[nl+1:]
-		}
-		s = strings.TrimSuffix(strings.TrimSpace(s), "```")
-	}
-	var r Receipt
-	dec := json.NewDecoder(strings.NewReader(s))
-	if err := dec.Decode(&r); err != nil {
-		return nil, err
-	}
-	return &r, nil
-}
-
 // ---------- validation ----------
 
 // Currencies without minor units in everyday use.
@@ -413,7 +379,9 @@ func validate(r *Receipt) []string {
 		if negativeKinds[it.Kind] && tp > 0 {
 			issues = append(issues, fmt.Sprintf("item %d (%q) is %s but has positive price %.2f", it.Index, it.RawText, it.Kind, tp))
 		}
-		if it.Kind == "product" && tp < 0 {
+		// A negative product is fine when its quantity is negative too: that's a
+		// cancelled (storno) line, e.g. "-4 db * 539 = -2156" on Hungarian receipts.
+		if it.Kind == "product" && tp < 0 && (it.Quantity == nil || *it.Quantity >= 0) {
 			issues = append(issues, fmt.Sprintf("item %d (%q) is a product with negative price %.2f", it.Index, it.RawText, tp))
 		}
 		// quantity × unit_price ≈ total_price (1 minor unit slack for per-line rounding)

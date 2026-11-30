@@ -9,8 +9,10 @@
  *    among their sharers. Discounts/deposits that apply to a specific product
  *    are folded into that product as adjustments.
  *  - "extras" (service charge, tip, tax, fees, rounding, bill-level discounts,
- *    and any gap to the printed total) are spread over people proportionally
- *    to what they ate, or equally if the user switches the line to "equal".
+ *    and any gap to the printed total) are spread proportionally to what
+ *    people ate, or equally if the user switches the line to "equal". By
+ *    default that's over the whole table; if the extra is assigned to some
+ *    people (drag/tap, like items), only over those people.
  *  - Per-person totals are rounded to the currency's minor unit with the
  *    largest-remainder method, so they always add up.
  */
@@ -305,11 +307,12 @@
   }
 
   function assign(ids, target) {
-    const its = ids.map(itemById).filter((it) => it && !it.extra);
+    const its = ids.map(itemById).filter(Boolean);
     if (!its.length) return;
     if (target === 'all') {
       if (state.people.length === 0) { toast('Add some people first'); return; }
-      its.forEach((it) => { it.everyone = true; it.assignees = []; });
+      // Items: "everyone" (includes people added later). Extras: back to the whole table.
+      its.forEach((it) => { it.everyone = !it.extra; it.assignees = []; });
       toast(its.length === 1 ? `“${its[0].name}” split between everyone` : `${its.length} items split between everyone`);
     } else {
       const p = person(target);
@@ -399,19 +402,25 @@
       }
     }
 
-    const subTotal = [...sub.values()].reduce((a, b) => a + b, 0);
     let extrasUnassigned = 0;
     for (const it of state.items) {
       if (!it.extra) continue;
       const amt = effective(it);
-      if (!state.people.length) { extrasUnassigned += amt; continue; }
-      if (it.mode !== 'equal' && Math.abs(subTotal) < 1e-9) { extrasUnassigned += amt; continue; } // nothing assigned yet
-      const useEqual = it.mode === 'equal';
-      for (const p of state.people) {
-        const share = useEqual ? amt / state.people.length : amt * (sub.get(p.id) / subTotal);
+      // Assigned to some people → only them; otherwise the whole table.
+      const chosen = it.assignees.filter((id) => person(id));
+      const group = chosen.length ? chosen : state.people.map((p) => p.id);
+      if (!group.length) { extrasUnassigned += amt; continue; }
+      const groupSub = group.reduce((a, id) => a + sub.get(id), 0);
+      let useEqual = it.mode === 'equal';
+      if (!useEqual && Math.abs(groupSub) < 1e-9) {
+        if (!chosen.length) { extrasUnassigned += amt; continue; } // nothing assigned to anyone yet
+        useEqual = true; // the chosen people have no items: proportional is undefined, split equally
+      }
+      for (const id of group) {
+        const share = useEqual ? amt / group.length : amt * (sub.get(id) / groupSub);
         if (Math.abs(share) < 1e-9) continue;
-        exact.set(p.id, exact.get(p.id) + share);
-        lines.get(p.id).push({ name: it.name, frac: useEqual ? `1/${state.people.length}` : 'prop.', amount: share, extra: true });
+        exact.set(id, exact.get(id) + share);
+        lines.get(id).push({ name: it.name, frac: useEqual ? `1/${group.length}` : 'prop.', amount: share, extra: true });
       }
     }
 
@@ -587,7 +596,8 @@
           </div>
           ${extras.length ? `
           <div class="extras">
-            <div class="section-title"><h3>Charges split across the table</h3></div>
+            <div class="section-title"><h3>Charges &amp; adjustments</h3></div>
+            <p class="muted small" style="margin:-4px 2px 8px">Split across the whole table, unless you drag them to someone.</p>
             <div class="items">${extrasHtml}</div>
           </div>` : ''}
           <div class="mobile-summary">${summary}</div>
@@ -644,12 +654,18 @@
 
   function extraView(it) {
     const label = { service_charge: 'Service', tip: 'Tip', tax: 'Tax', fee: 'Fee', rounding: 'Rounding', discount: 'Discount', deposit_return: 'Deposit return', difference: 'Adjustment' }[it.kind] || it.kind;
+    const chosen = it.assignees.filter((id) => person(id));
+    const how = it.mode === 'equal' ? 'equally' : 'by what each had';
+    const who = chosen.length
+      ? chosen.map((id) => avatar(person(id), 'sm')).join('') + `<span class="each">${chosen.length > 1 ? `split ${how}` : 'pays all of it'}</span>`
+      : `<span class="pill">Whole table · ${how}</span>`;
+    const cls = ['item', selected.has(it.id) ? 'selected' : '', chosen.length ? 'assigned' : ''].join(' ');
     return `
-      <div class="item" data-extra="${it.id}" tabindex="0" role="button">
+      <div class="${cls}" data-item="${it.id}" tabindex="0" aria-pressed="${selected.has(it.id)}">
         <div class="iname">${esc(it.name)}</div>
         <div class="iprice">${money(effective(it))}</div>
         <div class="isub">${esc(label)}${it.sub ? ` · ${esc(it.sub)}` : ''}</div>
-        <div class="who"><span class="pill">${it.mode === 'equal' ? 'Split equally' : 'Split by what each person had'}</span></div>
+        <div class="who">${who}</div>
       </div>`;
   }
 
@@ -727,6 +743,13 @@
     if (first && window.matchMedia('(hover: hover)').matches) first.focus();
   }
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+  // "Everyone"/"Whole table" and individual people exclude each other.
+  sheet.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t.checked) return;
+    if (t.name === 'who') { const all = sheet.querySelector('input[name=everyone]'); if (all) all.checked = false; }
+    if (t.name === 'everyone') sheet.querySelectorAll('input[name=who]').forEach((c) => { c.checked = false; });
+  });
 
   function editItemSheet(it) {
     const isNew = !it;
@@ -738,10 +761,17 @@
         <label class="field"><span>Name</span><input name="name" value="${esc(it.name)}" required maxlength="120" autofocus></label>
         <label class="field"><span>Price ${(it.adjustments || []).length ? '(before discounts/deposits)' : ''}</span><input name="price" type="number" step="any" inputmode="decimal" value="${isNew ? '' : +it.price.toFixed(4)}" required></label>
         ${it.extra ? `
-        <label class="field"><span>How to split</span>
+        ${state.people.length ? `
+        <div class="field"><span>Who pays it</span>
+          <div class="checks">
+            <label class="check"><input type="checkbox" name="everyone" ${who.size ? '' : 'checked'}><span class="avatar all sm">ALL</span>Whole table</label>
+            ${state.people.map((p) => `<label class="check"><input type="checkbox" name="who" value="${p.id}" ${who.has(p.id) ? 'checked' : ''}>${avatar(p, 'sm')}${esc(p.name)}</label>`).join('')}
+          </div>
+        </div>` : ''}
+        <label class="field"><span>How to split between them</span>
           <select name="mode">
             <option value="prop" ${it.mode !== 'equal' ? 'selected' : ''}>By what each person had (proportional)</option>
-            <option value="equal" ${it.mode === 'equal' ? 'selected' : ''}>Equally between everyone</option>
+            <option value="equal" ${it.mode === 'equal' ? 'selected' : ''}>Equally</option>
           </select></label>` : state.people.length ? `
         <div class="field"><span>Who shares it</span>
           <div class="checks">
@@ -768,8 +798,11 @@
         if (!Number.isFinite(price)) { toast('Enter a valid price'); return false; }
         it.name = String(fd.get('name')).trim() || 'Item';
         it.price = price;
-        if (it.extra) it.mode = fd.get('mode') === 'equal' ? 'equal' : 'prop';
-        else {
+        if (it.extra) {
+          it.mode = fd.get('mode') === 'equal' ? 'equal' : 'prop';
+          it.everyone = false;
+          it.assignees = fd.get('everyone') === 'on' ? [] : fd.getAll('who').map(String);
+        } else {
           it.everyone = fd.get('everyone') === 'on';
           it.assignees = it.everyone ? [] : fd.getAll('who').map(String);
         }
@@ -909,8 +942,6 @@
       } else toast('Select or drag items first');
       return;
     }
-    const ex = e.target.closest('[data-extra]');
-    if (ex) { editItemSheet(itemById(ex.dataset.extra)); return; }
     const card = e.target.closest('[data-item]');
     if (card) toggleSelect(card.dataset.item);
   });
@@ -1022,7 +1053,7 @@
       hoverEl?.classList.remove('hover');
       const target = hoverEl;
       hoverEl = null;
-      suppressClickUntil = Date.now() + 400;
+      suppressClickUntil = Date.now() + 250;
       if (!cancelled && target) assign(d.ids, target.dataset.drop);
       else render();
     }

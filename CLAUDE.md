@@ -9,10 +9,12 @@ README.md is the user-facing doc (how splitting works, rate limits, API). This f
 | File | What's in it |
 |---|---|
 | `server.go` | `main()` and flags, HTTP routes, in-memory job store (6 h TTL), `-mock` mode |
-| `extract.go` | LLM pipeline: request, parse, `validate()` arithmetic, one retry with feedback. Ported from `../receiptdemo/main.go` |
+| `extract.go` | LLM pipeline: request, `validate()` arithmetic, one retry with feedback, the parallel first attempt (`raceModel`). Ported from `../receiptdemo/main.go` |
+| `lineformat.go` | Parses the model's **line-format** answer (`ITEMS` rows + `META` JSON line) into the `Receipt` struct. See the next section for why it isn't JSON |
 | `upscale.go` | Enlarges images under 1600 px on the long side (stdlib bilinear) before sending them to the model |
 | `ratelimit.go` | `X-Forwarded-For` parsing (rightmost entry) and a sliding-window limiter |
-| `receipt_system_prompt.md`, `receipt_schema.json` | Embedded with `//go:embed`. The prompt and schema the model gets |
+| `receipt_system_prompt.md` | Embedded with `//go:embed`. Extraction rules plus the **Output format** section that defines the line format |
+| `receipt_schema.json` | Documents the `Receipt` JSON the **API returns** to the browser. It is **not** sent to the model anymore |
 | `web/` | `index.html`, `app.css`, `app.js`: vanilla JS, no build step, embedded with `//go:embed web` |
 | `testdata/` | `sample_receipt.jpg` (real invoice), `mock_restaurant.json` (made-up 6-person bill, total 42785 HUF) |
 | `e2e/e2e.py` | Playwright browser test that runs against mock mode |
@@ -41,13 +43,22 @@ python -I e2e/e2e.py http://127.0.0.1:8091/    # browser test (needs the mock se
 
 ## Gotchas / invariants
 
-- **Changing the receipt schema touches 4 places, and they must stay in sync:**
-  1. `receipt_schema.json`. Strict mode requires every property to be listed in `required`.
-  2. The Go structs in `extract.go`.
-  3. The prompt text that explains the field.
-  4. `importReceipt()` in `web/app.js`.
+- **The model answers in a line format, not JSON.** With a strict JSON schema, and also with `json_object` mode,
+  Qwen3-VL on DeepInfra often returned `"items": []` for long receipts (40-line Lidl receipt: 4 of 5 runs, even
+  from a perfect text transcript). It still filled in the total, and its warnings claimed every line was legible.
+  Putting `items` first in the schema or strengthening the prompt didn't help. Plain `kind | name | … | shared`
+  rows never came back empty and use about 4× fewer output tokens.
+  - Don't go back to `response_format` JSON without re-testing on `testdata/` plus a long supermarket receipt.
+  - **A two-pass approach (transcribe, then structure) was tested and rejected:** about 50 s slower, and not
+    clearly more accurate.
+- **Adding an item field touches 5 places, and they must stay in sync:**
+  1. The column list in the prompt's **Output format** section.
+  2. `itemColumns` and `parseItem()` in `lineformat.go`.
+  3. The `Item` struct.
+  4. `receipt_schema.json` (API documentation).
+  5. `importReceipt()` in `web/app.js`.
 
-  Also update the hand-written JSON in the tests and in `testdata/mock_restaurant.json`.
+  Also update the answers in the tests and `testdata/mock_restaurant.json` (the mock is in API JSON format, not the line format).
 - **`likely_shared`** (per item) drives the "split these evenly?" prompt. The model sets it, and `looksShared()` in
   `app.js` ORs in a keyword check. That regex must match whole words only, using Unicode lookarounds with the
   `u` flag; `\b` breaks on accented letters. An earlier bug matched "tál" inside "gyros**tál**".
@@ -55,8 +66,11 @@ python -I e2e/e2e.py http://127.0.0.1:8091/    # browser test (needs the mock se
   - *Assignable items* are `product`, `deposit` and `cover_charge`. Each is split equally between its sharers.
   - *Adjustments:* lines with `applies_to_index` (product discounts, deposits) are folded into their parent item.
   - *Extras:* everything else, plus a synthetic `difference` line when the items don't add up to the printed
-    total. Extras are spread in proportion to each person's subtotal, or equally if the user picks that, and not
-    at all until something is assigned.
+    total. Extras are spread in proportion to each person's subtotal, or equally if the user picks that. By default
+    that's over the whole table (`assignees: []`), and nothing is spread until some item is assigned. Extras can be
+    dragged or tapped onto people like items; then `assignees` limits the split to those people. If the chosen
+    people have no items yet, the proportional split falls back to equal. Extras never use `everyone: true`: the
+    "Everyone" action resets them to the whole table.
   - *Rounding:* per-person totals use largest-remainder rounding to the currency's minor unit
     (`ZERO_DEC` currencies have none), so they always add up to the bill. The e2e test checks the sum is exactly 42785.
 - **"Everyone" items** use `item.everyone = true`, not a list of people, so people added later are included automatically.
@@ -66,6 +80,12 @@ python -I e2e/e2e.py http://127.0.0.1:8091/    # browser test (needs the mock se
     validation. The model sometimes returns `items: []`.
   - `validate()` flags empty items so the retry feedback addresses it.
   - The per-request timeout is 240 s. 120 s was killing slow but valid calls.
+  - `validate()` allows a negative `product` only together with a negative quantity: that's a cancelled
+    (storno) line. Otherwise the retry feedback would push the model to make cancellations positive.
+  - **Hungarian receipt notes in the prompt:** the quantity line is printed *above* its item, repeated lines
+    are separate purchases, `KEDVEZMÉNY` is a discount, `VISSZAV.DÍJ` is a deposit.
+  - **Known hard case:** crumpled receipts where the price column looks shifted against the names. Expect small
+    errors there; the UI shows a "Difference to printed total" line and the user can edit items.
 - **Rate limit:** 5 bills per hour per IP, counting accepted uploads only. The IP comes **only** from the rightmost
   `X-Forwarded-For` entry. Requests without the header are exempt, by design (the user asked for this). The slot is
   reserved before the body is read and released on invalid uploads.

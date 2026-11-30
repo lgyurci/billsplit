@@ -23,7 +23,8 @@ python -I e2e/e2e.py http://127.0.0.1:8080/        # browser test, against a -mo
 - **Discounts or deposits tied to one product** (`applies_to_index`) are folded into that product.
 - **Bill-level charges** (service charge, tip, tax, fees, rounding, bill-wide discounts, and any gap between
   the item sum and the printed total) are spread in proportion to what each person had.
-  Tap a charge to switch it to "equally".
+  Charges can also be dragged onto one or more people (e.g. a tip only two people pay); then they're split only
+  between those people. Select a charge and tap Edit to pick who pays it and to switch to "equally".
 - **Shared-item prompt:** the model flags lines a table usually shares (`likely_shared`: large water or wine
   bottles, bread, coperto, platters). A multilingual keyword check backs it up in the browser. Once there
   are at least 2 people, the app offers to split these evenly between everyone. "Everyone" items
@@ -56,6 +57,9 @@ It's a sliding window kept in memory, so it resets when the server restarts.
 - **Small photos are enlarged** on the server to 1600 px on the long side before they go to the model
   (`upscale.go`). The model reads images in 28 px patches, so a 338×450 chat-app thumbnail gave it only about
   200 image tokens. It came back with the total and no items, or with wrong prices.
+- **The model answers in a compact line format, not JSON** (`lineformat.go`). In JSON-schema mode it often
+  returned an empty item list for long receipts. Line rows are reliable and about 4× shorter, so extraction is
+  faster and cheaper. The server converts them into the same JSON the API always returned.
 - **First attempt is a double request** (`-hedge 2`): two identical requests run in parallel and the first
   one that passes validation wins. This covers the model occasionally returning an empty item list, and
   slow responses from the API. It costs about $0.002 more per receipt. `-hedge 1` turns it off.
@@ -64,9 +68,10 @@ It's a sliding window kept in memory, so it resets when the server restarts.
 
 ## Changes from receiptdemo
 
-- `extract.go` is the demo's pipeline (prompt, strict JSON schema, arithmetic validation, one retry with
-  feedback), with the CLI parts removed.
-- The schema and prompt gained `items[].likely_shared`.
+- `extract.go` is the demo's pipeline (prompt, arithmetic validation, one retry with feedback), with the CLI
+  parts removed.
+- The model now answers in a line format instead of strict-schema JSON (see above). The API's receipt JSON
+  (`receipt_schema.json`) is unchanged apart from the new `items[].likely_shared`.
 
 ## License
 

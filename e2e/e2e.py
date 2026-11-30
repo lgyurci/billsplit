@@ -106,6 +106,30 @@ with sync_playwright() as p:
     page.locator(".item", has_text="Espresso").click()
     page.locator(".target", has_text="Feri").click()
 
+    # extras: the service charge is spread over the whole table by default...
+    def service_lines():
+        return {n: page.locator(".person-card", has_text=n).locator("li", has_text="Szervízdíj").count()
+                for n in ["Anna", "Béla", "Csilla", "Dani", "Eszter", "Feri"]}
+    assert all(service_lines().values()), service_lines()
+    # ...tap-assign it to Anna and Béla only
+    page.locator(".extras .item", has_text="Szervízdíj").click()
+    page.locator(".target", has_text="Anna").click()
+    page.locator(".extras .item", has_text="Szervízdíj").click()
+    page.locator(".target", has_text="Béla").click()
+    sl = service_lines()
+    assert sl["Anna"] and sl["Béla"] and not any(sl[n] for n in ["Csilla", "Dani", "Eszter", "Feri"]), sl
+    page.screenshot(path=OUT + "m6_extra_assigned.png")
+    # touch-drag the rounding line onto Csilla
+    touch_drag(page, cdp, page.locator(".extras .item", has_text="Kerekítés"), page.locator(".target", has_text="Csilla"))
+    assert page.locator(".extras .item", has_text="Kerekítés").locator(".avatar").count() == 1, "touch drag of extra failed"
+    sums = [num(t) for t in page.locator(".person-card .amt").all_inner_texts()]
+    assert sum(sums) == 42785, sums
+    # back to the whole table via the action bar
+    page.wait_for_timeout(300)  # the app ignores clicks right after a drag ends
+    page.locator(".extras .item", has_text="Szervízdíj").click()
+    page.locator(".actionbar button", has_text="Everyone").click()
+    assert all(service_lines().values()), service_lines()
+
     page.wait_for_timeout(300)
     page.screenshot(path=OUT + "m5_split.png", full_page=True)
     page.screenshot(path=OUT + "m5_split_viewport.png")
@@ -134,9 +158,17 @@ with sync_playwright() as p:
     assert page.locator(".item", has_text="Spaghetti").locator(".avatar").count() == 1, "mouse drag failed"
     page.locator(".item", has_text="Chianti").drag_to(page.locator(".target[data-drop=all]"))
     assert page.locator(".item", has_text="Chianti").locator(".pill.all").count() == 1
-    page.locator("[data-extra]").first.click()
+    page.wait_for_timeout(300)  # the app ignores clicks right after a drag ends
+    page.locator(".extras .item").first.click()
+    page.locator(".actionbar button", has_text="Edit").click()
+    page.locator("#sheet label.check", has_text="Anna").click()   # picking a person unticks "Whole table"
+    assert not page.locator("#sheet input[name=everyone]").is_checked()
     page.screenshot(path=OUT + "d2_sheet.png")
-    page.keyboard.press("Escape")
+    page.locator("#sheet button[value=save]").click()
+    assert page.locator(".extras .item").first.locator(".avatar").count() == 1, "edit-sheet assignment failed"
+    # mouse drag of an extra onto Béla
+    page.locator(".extras .item", has_text="Kerekítés").drag_to(page.locator(".target", has_text="Béla"))
+    assert page.locator(".extras .item", has_text="Kerekítés").locator(".avatar").count() == 1
     page.screenshot(path=OUT + "d1_desktop.png")
     browser.close()
 

@@ -14,18 +14,20 @@ import (
 )
 
 // First answer forgets the coperto (sum mismatch), second one fixes it.
-const badAnswer = `{"merchant_name":"Trattoria Da Mario","merchant_legal_name":null,"country":"IT","currency":"EUR",
-"date":"2026-08-14","time":"21:10","items":[
-{"index":0,"kind":"product","raw_text":"SPAGHETTI CARBONARA","name":"Spaghetti carbonara","name_en":"Spaghetti carbonara","quantity":2,"unit":"pcs","unit_price":14,"total_price":28,"tax_code":null,"applies_to_index":null},
-{"index":1,"kind":"product","raw_text":"ACQUA NAT 1L","name":"Acqua naturale 1L","name_en":"Still water 1L","quantity":1,"unit":"pcs","unit_price":3.5,"total_price":3.5,"tax_code":null,"applies_to_index":null}],
-"subtotal":null,"tax_breakdown":[],"total":36.5,"computed_sum":31.5,"payment_method":"card","confidence":0.8,"warnings":[]}`
+const badAnswer = `ITEMS
+kind | name | name_en | quantity | unit | unit_price | total_price | applies_to | shared
+product | Spaghetti carbonara | Spaghetti carbonara | 2 | pcs | 14 | 28 | - | 0
+product | Acqua naturale 1L | Still water 1L | 1 | pcs | 3.5 | 3.5 | - | 1
+META {"merchant_name": "Trattoria Da Mario", "merchant_legal_name": null, "country": "IT", "currency": "EUR", "date": "2026-08-14", "time": "21:10", "subtotal": null, "total": 36.5, "payment_method": "card", "confidence": 0.8, "warnings": []}
+END`
 
-const goodAnswer = "```json\n" + `{"merchant_name":"Trattoria Da Mario","merchant_legal_name":null,"country":"IT","currency":"EUR",
-"date":"2026-08-14","time":"21:10","items":[
-{"index":0,"kind":"product","raw_text":"SPAGHETTI CARBONARA","name":"Spaghetti carbonara","name_en":"Spaghetti carbonara","quantity":2,"unit":"pcs","unit_price":14,"total_price":28,"tax_code":null,"applies_to_index":null},
-{"index":1,"kind":"product","raw_text":"ACQUA NAT 1L","name":"Acqua naturale 1L","name_en":"Still water 1L","quantity":1,"unit":"pcs","unit_price":3.5,"total_price":3.5,"tax_code":null,"applies_to_index":null},
-{"index":2,"kind":"cover_charge","raw_text":"COPERTO 2 x 2,50","name":"Coperto","name_en":"Cover charge","quantity":2,"unit":"person","unit_price":2.5,"total_price":5,"tax_code":null,"applies_to_index":null}],
-"subtotal":null,"tax_breakdown":[],"total":36.5,"computed_sum":36.5,"payment_method":"card","confidence":0.9,"warnings":[]}` + "\n```"
+const goodAnswer = "```\n" + `ITEMS
+kind | name | name_en | quantity | unit | unit_price | total_price | applies_to | shared
+product | Spaghetti carbonara | Spaghetti carbonara | 2 | pcs | 14 | 28 | - | 0
+product | Acqua naturale 1L | Still water 1L | 1 | pcs | 3.5 | 3.5 | - | 1
+cover_charge | Coperto | Cover charge | 2 | person | 2.5 | 5 | - | 1
+META {"merchant_name": "Trattoria Da Mario", "merchant_legal_name": null, "country": "IT", "currency": "EUR", "date": "2026-08-14", "time": "21:10", "subtotal": null, "total": 36.5, "payment_method": "card", "confidence": 0.9, "warnings": []}
+END` + "\n```"
 
 func TestRetryOnSumMismatch(t *testing.T) {
 	var calls atomic.Int32
@@ -52,7 +54,7 @@ func TestRetryOnSumMismatch(t *testing.T) {
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 4, 4)))
 
-	cfg := config{Endpoint: srv.URL, Model: "x", APIKey: "k", SchemaMode: "json_schema",
+	cfg := config{Endpoint: srv.URL, Model: "x", APIKey: "k",
 		MaxTokens: 100, Timeout: 5 * time.Second, MaxRetries: 1, PriceIn: 0.2, PriceOut: 0.88}
 	res := processImage(context.Background(), srv.Client(), cfg, "r.png", buf.Bytes())
 
@@ -98,11 +100,8 @@ func TestUpscaleSmall(t *testing.T) {
 }
 
 func TestHedgePrefersValidAnswer(t *testing.T) {
-	empty := `{"merchant_name":"X","merchant_legal_name":null,"country":"HU","currency":"HUF","date":null,"time":null,
-"items":[],"subtotal":null,"tax_breakdown":[],"total":7380,"computed_sum":0,"payment_method":null,"confidence":0.5,"warnings":[]}`
-	good := `{"merchant_name":"X","merchant_legal_name":null,"country":"HU","currency":"HUF","date":null,"time":null,
-"items":[{"index":0,"kind":"product","raw_text":"FISH","name":"Fish","name_en":null,"quantity":1,"unit":null,"unit_price":7380,"total_price":7380,"tax_code":null,"applies_to_index":null,"likely_shared":false}],
-"subtotal":null,"tax_breakdown":[],"total":7380,"computed_sum":7380,"payment_method":null,"confidence":0.9,"warnings":[]}`
+	empty := "ITEMS\nMETA {\"merchant_name\": \"X\", \"currency\": \"HUF\", \"total\": 7380, \"confidence\": 0.5, \"warnings\": []}\nEND"
+	good := "ITEMS\nproduct | Fish | - | 1 | - | 7380 | 7380 | - | 0\nMETA {\"merchant_name\": \"X\", \"currency\": \"HUF\", \"total\": 7380, \"confidence\": 0.9, \"warnings\": []}\nEND"
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		content := empty

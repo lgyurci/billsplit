@@ -235,7 +235,6 @@ body.dragging .target:not(.addp) { border-style: dashed; border-color: var(--acc
 .pill.shared { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
 .pill.all { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .item .each { font-size: .78rem; color: var(--muted); margin-left: auto; }
-.extras .item { cursor: pointer; touch-action: auto; }
 
 .drag-ghost {
   position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none;
