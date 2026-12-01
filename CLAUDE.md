@@ -38,8 +38,6 @@ python -I e2e/e2e.py http://127.0.0.1:8091/    # browser test (needs the mock se
   `elapsed_ms`), `job finished` (with `cost_usd`), `rate limited`, `upscaled small image`.
 - **Real API calls cost money** (about $0.004–0.006 per receipt on the old Qwen3-VL; Qwen3.5-397B is ~2–3× pricier per token, not yet measured) and are slow: 30–110 s per call, sometimes worse.
   Use mock mode for UI work. When testing extraction, hit the real API on purpose and check the log.
-- **Development environment (throwaway VM):** Go is installed in `/usr/local/go`, and Playwright with Chromium in
-  the venv `/opt/pw` (`/opt/pw/bin/python`). If the VM was rebuilt, reinstall them.
 
 ## Gotchas / invariants
 

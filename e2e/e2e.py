@@ -169,6 +169,15 @@ with sync_playwright() as p:
     # mouse drag of an extra onto Béla
     page.locator(".extras .item", has_text="Kerekítés").drag_to(page.locator(".target", has_text="Béla"))
     assert page.locator(".extras .item", has_text="Kerekítés").locator(".avatar").count() == 1
+    # separating a per-item discount (Tiramisu -378) in the edit sheet
+    page.wait_for_timeout(300)  # the app ignores clicks right after a drag ends
+    tira = page.locator(".item", has_text="Tiramisu").first
+    tira.locator(".iname").click()
+    page.locator(".actionbar button", has_text="Edit").click()
+    page.screenshot(path=OUT + "d3_discount_sheet.png")
+    page.locator("#sheet button[data-sep]").first.click()
+    assert tira.locator(".iadj").count() == 0, "discount still folded into the item"
+    assert page.locator(".item", has_text="Discount on Tiramisu").count() == 1, "separated discount line missing"
     page.screenshot(path=OUT + "d1_desktop.png")
     browser.close()
 

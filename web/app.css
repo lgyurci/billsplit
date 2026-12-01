@@ -317,3 +317,7 @@ body.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; 
 .error-box { max-width: 520px; margin: 6vh auto 0; text-align: center; }
 .error-box .msg { background: var(--warn-soft); color: var(--warn); padding: 12px; border-radius: 12px; margin: 12px 0; overflow-wrap: anywhere; font-size: .9rem; }
 .space-bottom { height: 90px; }
+.adjrows { display: grid; gap: 6px; }
+.adjrow { display: flex; align-items: center; gap: 8px; }
+.adjrow .adjname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adjrow .adjprice { font-variant-numeric: tabular-nums; color: var(--muted); }

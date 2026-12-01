@@ -751,6 +751,33 @@
     if (t.name === 'everyone') sheet.querySelectorAll('input[name=who]').forEach((c) => { c.checked = false; });
   });
 
+  const isDiscount = (a) => a.kind === 'discount' || a.price < 0;
+
+  function discountsField(it) {
+    const rows = (it.adjustments || []).map((a, k) => (isDiscount(a) ? `
+      <div class="adjrow"><span class="adjname">${esc(a.name)}</span><span class="adjprice">${money(a.price)}</span>
+        <button class="btn small" type="button" data-sep="${k}" title="Make this a separate line that can be assigned to other people">Separate</button></div>` : '')).join('');
+    return rows ? `<div class="field"><span>Discounts on this item</span><div class="adjrows">${rows}</div></div>` : '';
+  }
+
+  // Turns a discount folded into an item into its own assignable line, placed right after the item.
+  // It keeps the item's sharers, so nobody's total changes until it is reassigned.
+  function separateAdjustment(it, k) {
+    const a = it.adjustments?.[k];
+    if (!a || !isDiscount(a)) return;
+    it.adjustments.splice(k, 1);
+    const line = {
+      id: uid('i'), name: a.name, sub: `Discount on ${it.name}`, kind: 'discount',
+      qty: null, unit: null, unitPrice: null, price: a.price, adjustments: [],
+      assignees: [...it.assignees], everyone: it.everyone, extra: false, mode: 'prop', shared: false,
+    };
+    state.items.splice(state.items.indexOf(it) + 1, 0, line);
+    selected.clear();
+    save();
+    render();
+    toast('Discount is now a separate line');
+  }
+
   function editItemSheet(it) {
     const isNew = !it;
     it = it || { id: null, name: '', price: 0, assignees: [], everyone: false, extra: false, mode: 'prop', adjustments: [] };
@@ -760,6 +787,7 @@
         <h2>${isNew ? 'Add item' : it.extra ? 'Edit charge' : 'Edit item'}</h2>
         <label class="field"><span>Name</span><input name="name" value="${esc(it.name)}" required maxlength="120" autofocus></label>
         <label class="field"><span>Price ${(it.adjustments || []).length ? '(before discounts/deposits)' : ''}</span><input name="price" type="number" step="any" inputmode="decimal" value="${isNew ? '' : +it.price.toFixed(4)}" required></label>
+        ${discountsField(it)}
         ${it.extra ? `
         ${state.people.length ? `
         <div class="field"><span>Who pays it</span>
@@ -818,6 +846,12 @@
       render();
       return true;
     });
+    // type="button", not submit: Enter in the name field must still mean Save.
+    sheet.querySelectorAll('[data-sep]').forEach((b) => b.addEventListener('click', () => {
+      sheet.close();
+      separateAdjustment(it, Number(b.dataset.sep));
+      if (it.adjustments.some(isDiscount)) editItemSheet(it); // more left to separate
+    }));
   }
 
   function addPersonSheet() {
